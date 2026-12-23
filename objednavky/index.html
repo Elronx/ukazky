@@ -71,6 +71,7 @@ tbody td{padding:0;overflow-wrap:anywhere}
 .who{display:block}.who b{display:block;font-weight:650;padding-right:138px}
 .nr,.what{display:inline;color:var(--soft);font-size:16px}.nr b,.what b{font-weight:400}.nr span::before,.what::before{content:"·";margin:0 6px}.nr span::before{margin-left:2px}.what b::after{content:","}
 .who span{color:var(--soft);font-size:16px;display:block}
+.what.multi{display:block}.multi::before,.multi b::after{content:none!important}.it{display:inline-block;max-width:100%}.it:not(:last-child)::after{content:","}
 .why{display:block;margin-top:8px;font-size:16px}.why span{display:block;padding-left:16px;position:relative}.why span::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--soft)}
 .tick{position:absolute;top:8px;right:0}
 .tick label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:550;cursor:pointer}
@@ -101,7 +102,7 @@ tbody tr.none{padding:18px 0}
   th{font-weight:550;font-size:16px;color:var(--soft);padding-block:9px;border-top:1px solid var(--line);white-space:nowrap}
   th:last-child,tbody td:last-child{padding-right:0}
   tbody td{vertical-align:baseline}
-  .who,.nr,.what,.why{display:table-cell}.who{width:252px}.nr,.what{width:1px}.who b{font-weight:600;font-size:16px;padding:0}.nr b,.what b{font-weight:500;color:var(--ink);display:block}.nr span::before,.what::before,.what b::after{content:none}
+  .who,.nr,.what,.why{display:table-cell}.who{width:252px}.nr,.what{width:1px}.who b{font-weight:600;font-size:16px;padding:0}.nr b,.what b{font-weight:500;color:var(--ink);display:block}.what.multi{display:table-cell}.it{display:block}.it:not(:last-child)::after{content:none}.it b{display:inline}.nr span::before,.what::before,.what b::after{content:none}
   .why{margin:0}.nr,.what{white-space:nowrap}
   .tick{position:static;width:114px}tbody .tick{padding-block:0;vertical-align:top}.tick label{min-width:44px;min-height:48px}.tick label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   tbody tr:has(:checked){box-shadow:none}tbody .tick label{padding-left:12px}th.tick{padding-left:12px}
@@ -135,7 +136,7 @@ tbody tr.none{padding:18px 0}
 <section class="intro">
   <div><h1 id="ans"></h1>
   <p class="lead">Stránka označí podezřelé objednávky, <b>u&nbsp;každé vysvětlí proč</b> a&nbsp;spočítá, kolik kusů zboží blokují. O&nbsp;jejich zrušení rozhodujete vy.</p></div>
-  <div class="load"><label class="btn main file">Načíst vlastní export (CSV)<input class="sr" id="f" type="file" accept=".csv,.txt"></label><p class="soft">Soubor zůstává ve&nbsp;vašem počítači.</p></div>
+  <div class="load"><label class="btn main file">Načíst vlastní export (CSV)<input class="sr" id="f" type="file" accept=".csv,.txt"></label><p class="soft">Do&nbsp;exportu dejte jen otevřené objednávky, bez&nbsp;stornovaných. Soubor zůstává ve&nbsp;vašem počítači.</p></div>
   <div id="err" role="alert"></div>
 </section>
 <p class="sr" role="status" id="live"></p>
@@ -169,13 +170,21 @@ tbody tr.none{padding:18px 0}
   <ul><li>kratší doba na&nbsp;zaplacení</li><li>omezení kusů na&nbsp;objednávku</li><li>platba předem u&nbsp;nově naskladněného zboží</li></ul></section>
 <section><h2>Export objednávek (CSV)</h2>
   <p>Sloupce: <span class="cols" id="cols"></span></p>
+  <p>Každý produkt má vlastní řádek (v&nbsp;Shoptetu volba „Exportovat jednotlivé položky objednávky“). Řádky s&nbsp;kódem SHIPPING nebo BILLING, i&nbsp;s&nbsp;číslem, se mezi kusy nepočítají. Řádky jiných služeb z&nbsp;exportu předem odstraňte.</p>
   <label class="btn file" for="f">Načíst vlastní export (CSV)</label></section>
 </div></div>
 </main>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function parseCSV(t){t=t.replace(/^\uFEFF/,'');const h=t.split(/\r?\n/)[0],d=[';','\t',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0];const R=[];let r=[],f='',q=false,n=0;const end=()=>{r.push(f);f='';n++;if(r.some(x=>x!==''))R.push([n,r]);r=[]};for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;end()}else f+=c}end();const H=(R.shift()||[0,[]])[1].map(x=>x.trim());return{head:H,rows:R.map(([n,x])=>({...Object.fromEntries(H.map((k,i)=>[k,(x[i]??'').trim()])),radek:n}))}}
+/* Uvozovky smějí být jen kolem celé hodnoty (uvnitř zdvojené) a každý neprázdný řádek musí mít přesně tolik hodnot jako hlavička. Jinak by se objednávky a kusy mohly potichu změnit. Všechna čísla jsou skutečné řádky souboru, u hodnoty na více řádcích třeba 2–3: open = uvozovka bez konce, inner = uvozovka v hodnotě, která jí nezačíná, eaten = hodnota se zalomením i oddělovačem (nebo zalomení v hlavičce), off = jiný počet hodnot. */
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const h=/^[\r\n]*([^\r\n]*)/.exec(t)[1],d=[';','\t',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0],R=[];let r=[],f='',q=false,any=false,line=1,from=1,mark=0,open=0,inner=0,eaten=0;
+const end=()=>{r.push(f);if(any)R.push([from===line?''+line:`${from}–${line}`,r]);r=[];f='';any=false};
+for(let i=0;i<t.length;i++){const c=t[i],br=c==='\n'||c==='\r',nl=c==='\n'||br&&t[i+1]!=='\n';if(!br&&!any){any=true;from=line}
+if(q){if(c!=='"')f+=c;else if(t[i+1]==='"'){f+='"';i++}else{q=false;let k=i+1;while(t[k]===' ')k++;if(k<t.length&&![d,'\r','\n'].includes(t[k])){open=mark;break}if(/[\r\n]/.test(f)&&(!R.length||f.includes(d))){eaten=mark;break}}}
+else if(c==='"'){if(f.trim()){inner=line;break}q=true;mark=line;f=''}else if(c===d){r.push(f);f=''}else if(!br)f+=c;else if(nl)end();
+if(nl)line++}
+if(q)open=mark;end();const H=(R.shift()||[0,[]])[1].map(x=>x.trim());return{open,eaten,inner,off:R.filter(([,x])=>x.length!==H.length).map(x=>x[0]),head:H,rows:R.filter(([,x])=>x.some(v=>v!=='')).map(([n,x])=>({...Object.fromEntries(H.map((k,i)=>[k,x[i]?.trim()??''])),radek:n}))}}
 const safe=v=>/^[=+\-@\t]/.test(v)&&!/^-?[\d.,\s]+$/.test(v)?"'"+v:v;
 function toCSV(head,rows,d=';'){const q=v=>{v=safe(String(v??''));return /["\n\r]|[;,\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '\uFEFF'+[head,...rows].map(r=>r.map(q).join(d)).join('\r\n')}
 function save(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -184,15 +193,15 @@ const readFile=async f=>{const b=new Uint8Array(await f.arrayBuffer()),as=(n,o)=
 /* „3“, „3 ks“, „3,00“, „1 000 ks“ → číslo; všechno ostatní → 0 = nejde přečíst */
 const pieces=v=>{const m=v.match(/^(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]0{1,2})?\s*(?:ks|kus|kusy|kusů)?\.?$/i),n=m?+m[1].replace(/\D/g,''):0;return Number.isSafeInteger(n)?n:0};
 
-function sample(){const H='cislo;cas;naskladneno;jmeno;email;telefon;adresa;kod;kusu;zaplaceno',R=[],T=new Date('2026-12-14T10:00:00'),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19),N=['Jana Malá','Petr Dub','Eva Horáková','Tomáš Křenek','Lucie Bártová','Karel Říha','Ivana Sovová','Milan Tesař','Olga Pešková','Radek Louda'],C=['CD-1101','LP-2040','CD-1187','LP-2099'];let n=5000;
-for(let i=0;i<38;i++){const d=new Date(+T+(40+i*47)*6e4);R.push([++n,iso(d),iso(T),N[i%10]+(i>9?' '+String.fromCharCode(65+i%20)+'.':''),'zakaznik'+(i+1)+'@example.com','TEL-'+String(i+1).padStart(3,'0'),'Ulice '+(i+1)+', Brno',C[i%4],1+(i%7===0),i%9===4?'ne':'ano'])}
-const B=['Adam Novak','John Mills','Pavel Svoboda','Mark Jensen','Jan Cerny','Paul Weber','Ales Novotny','Tom Reed'];for(let i=0;i<22;i++){const d=new Date(+T+(3+i*2)*1e3);R.push([++n,iso(d),iso(T),B[i%8],B[i%8].toLowerCase().replace(' ','.')+(731+i*13)+'@example.net','TEL-'+(i%3===0?100:120+i),i%2?'Skladová 9, Praha':'Lesní '+(i+3)+', Ostrava',C[i%2],3,i===11?'ano':'ne'])}
+function sample(){const H='cislo;cas;naskladneno;jmeno;email;telefon;adresa;kod;kusu;zaplaceno',R=[],T=new Date('2026-12-14T10:00:00'),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19),N=['Jana Malá','Petr Dub','Eva Horáková','Tomáš Křenek','Lucie Bártová','Karel Říha','Ivana Sovová','Milan Tesař','Olga Pešková','Radek Louda'],C=['CD-1101','LP-2040','CD-1187','LP-2099'];let n=5000;const put=(o,z,p)=>z.forEach(([k,q])=>R.push([...o,k,q,p]));
+for(let i=0;i<38;i++){const d=new Date(+T+(40+i*47)*6e4);put([++n,iso(d),iso(T),N[i%10]+(i>9?' '+String.fromCharCode(65+i%20)+'.':''),'zakaznik'+(i+1)+'@example.com','TEL-'+String(i+1).padStart(3,'0'),'Ulice '+(i+1)+', Brno'],i%5===2?[[C[i%4],1],[C[(i+1)%4],1]]:[[C[i%4],1+(i%7===0)]],i%9===4?'ne':'ano')}
+const B=['Adam Novak','John Mills','Pavel Svoboda','Mark Jensen','Jan Cerny','Paul Weber','Ales Novotny','Tom Reed'];for(let i=0;i<22;i++){const d=new Date(+T+(3+i*2)*1e3);put([++n,iso(d),iso(T),B[i%8],B[i%8].toLowerCase().replace(' ','.')+(731+i*13)+'@example.net','TEL-'+(i%3===0?100:120+i),i%2?'Skladová 9, Praha':'Lesní '+(i+3)+', Ostrava'],i%7===1?[[C[0],1],[C[1],1],[C[2],1]]:i%7===4?[[C[0],2],[C[1],1]]:[[C[i%2],3]],i===11?'ano':'ne')}
 return H+'\n'+R.map(r=>r.join(';')).join('\n')}
 let rows=[],sus=[],yes=new Set(),now,own='',sg=new Map;
 
 /* Pravidla, stejná jako dřív. */
-function judge(){sg=new Map;const s=+$('#r1').value,h=+$('#r2').value,m=+$('#r3').value;const g=(k)=>{const M=new Map;for(const r of rows){if(!r[k])continue;const S=M.get(r[k])||new Set;S.add(r.jmeno);M.set(r[k],S)}return M},A=g('adresa'),P=g('telefon'),mx=new Map;for(const r of rows)mx.set(r.kod,Math.max(mx.get(r.kod)||0,+r.kusu));
-sus=[];for(const r of rows){if(r.zaplaceno.toLowerCase()==='ano')continue;const w=[],dt=(r.t-r.od)/1e3,age=(now-r.t)/36e5;if(dt>=0&&dt<=s)w.push(`${Math.round(dt)} s po naskladnění`);if((A.get(r.adresa)||{size:0}).size>1)w.push(`stejná adresa, ${A.get(r.adresa).size} různá jména`);if((P.get(r.telefon)||{size:0}).size>1)w.push(`stejný telefon, ${P.get(r.telefon).size} různá jména`);if(age>h)w.push(`nezaplaceno ${Math.floor(age)} h`);if(/^[a-z]+[._][a-z]+\d{3,}@/i.test(r.email))w.push('e-mail podle šablony jméno + čísla');sg.set(r,w.length);if(w.length>=m)sus.push({...r,w})}
+function judge(){sg=new Map;const s=+$('#r1').value,h=+$('#r2').value,m=+$('#r3').value;const g=(k)=>{const M=new Map;for(const r of rows){if(!r[k])continue;const S=M.get(r[k])||new Set;S.add(r.jmeno);M.set(r[k],S)}return M},A=g('adresa'),P=g('telefon');
+sus=[];for(const r of rows){if(r.zaplaceno.toLowerCase()==='ano')continue;const w=[],dt=Math.min(...r.zbozi.map(z=>(r.t-z.od)/1e3).filter(x=>x>=0&&x<=s)),age=(now-r.t)/36e5;if(dt<=s)w.push(`${Math.round(dt)} s po naskladnění`);if((A.get(r.adresa)||{size:0}).size>1)w.push(`stejná adresa, ${A.get(r.adresa).size} různá jména`);if((P.get(r.telefon)||{size:0}).size>1)w.push(`stejný telefon, ${P.get(r.telefon).size} různá jména`);if(age>h)w.push(`nezaplaceno ${Math.floor(age)} h`);if(/^[a-z]+[._][a-z]+\d{3,}@/i.test(r.email))w.push('e-mail podle šablony jméno + čísla');sg.set(r,w.length);if(w.length>=m)sus.push({...r,w})}
 sus.forEach(r=>{r.w=r.w.map(x=>x.replace(/(\d+) různá jména/,(m,n)=>+n>4?n+' různých jmen':m))});
 yes=new Set([...yes].filter(c=>sus.some(x=>x.cislo===c)))}
 
@@ -203,8 +212,12 @@ function answer(){const n=sus.length,all=rows.length,of=`${num(all)}${N}${all===
 if(!all)return['V souboru nejsou žádné objednávky.'];if(!n)return['Žádná podezřelá objednávka.',`Celkem objednávek: ${num(all)}.`];
 return[`K${N}prověření: ${num(n)}${N}z${N}${of}.`,`Blokované${N}množství: ${kus(k)}.`]}
 
+/* Zboží v objednávce: jeden produkt jako dřív; u více produktů každý zvlášť a součet. Dlouhý seznam se zkrátí, ve staženém souboru je celý. */
+const goods=r=>{const z=r.zbozi,few=z.length>5?z.slice(0,4):z;if(z.length===1)return`<b>${esc(z[0].kod)}</b> ${num(z[0].kusu)}${N}ks`;
+return few.map(x=>`<span class="it"><b>${esc(x.kod)}</b> ${num(x.kusu)}${N}ks</span> `).join('')+(few.length<z.length?`<span class="it">a${N}další produkty: ${num(z.length-few.length)}</span> `:'')+`<span class="it">celkem ${num(r.kusu)}${N}ks</span>`};
+
 function run(){judge();const A=answer();$('#ans').innerHTML=A.map(x=>`<span>${x}</span>`).join(' ');$('#live').textContent=A.join(' ');const m=+$('#r3').value;$('#u3').textContent=pl(m,'příznaku','příznaků','příznaků');$('#short').textContent=`do${N}${$('#r1').value}${N}s, nezaplaceno přes${N}${$('#r2').value}${N}h, aspoň${N}${m}${N}${pl(m,'příznak','příznaky','příznaků')}`;
-$('#t tbody').innerHTML=sus.map(r=>`<tr role="row"><td role="cell" class="tick"><label><input type="checkbox" aria-label="Možný robot: objednávka ${esc(r.cislo)}" data-c="${esc(r.cislo)}" ${yes.has(r.cislo)?'checked':''}><span>Možný robot</span></label></td><td role="cell" class="who"><b>${esc(r.jmeno)}</b><span>${esc(r.email).replace('@','@<wbr>')}</span></td><td role="cell" class="nr"><b>${esc(r.cislo)}</b> <span>${esc(r.cas.slice(11))}</span></td><td role="cell" class="what"><b>${esc(r.kod)}</b> ${esc(r.kusu)}${N}ks</td><td role="cell" class="why">${r.w.map(x=>`<span>${nice(x)}</span>`).join(' ')}</td></tr>`).join('')||'<tr role="row" class="none"><td role="cell" colspan="5">Nic podezřelého při tomto nastavení.</td></tr>';
+$('#t tbody').innerHTML=sus.map(r=>`<tr role="row"><td role="cell" class="tick"><label><input type="checkbox" aria-label="Možný robot: objednávka ${esc(r.cislo)}" data-c="${esc(r.cislo)}" ${yes.has(r.cislo)?'checked':''}><span>Možný robot</span></label></td><td role="cell" class="who"><b>${esc(r.jmeno)}</b><span>${esc(r.email).replace('@','@<wbr>')}</span></td><td role="cell" class="nr"><b>${esc(r.cislo)}</b> <span>${esc(r.cas.slice(11))}</span></td><td role="cell" class="what${r.zbozi.length>1?' multi':''}">${goods(r)}</td><td role="cell" class="why">${r.w.map(x=>`<span>${nice(x)}</span>`).join(' ')}</td></tr>`).join('')||'<tr role="row" class="none"><td role="cell" colspan="5">Nic podezřelého při tomto nastavení.</td></tr>';
 $('#t').classList.toggle('empty',!sus.length);$$('#t input').forEach(i=>i.onchange=()=>{i.checked?yes.add(i.dataset.c):yes.delete(i.dataset.c);btn()});btn()}
 
 const btn=()=>{$('#d1').disabled=$('#d2').disabled=!yes.size;$('#d1').textContent=`Stáhnout vybrané objednávky${N}(${yes.size})`;$('#all').disabled=!sus.length;$('#down').classList.toggle('on',!!yes.size);$('.hint').classList.toggle('hide',!!yes.size||!sus.length);
@@ -213,25 +226,45 @@ $$('#t input').forEach(i=>i.checked=yes.has(i.dataset.c));$('#sofar').textConten
 /* Nenačtený soubor: po předchozím nesmí zůstat výsledek ani nic ke stažení. */
 const head=()=>`Ukázka připravená k${N}vaší poptávce na${N}Shoptetu z${N}1.${N}12.${N}2026. `;
 function fail(name,why){rows=[];sus=[];yes.clear();own=name;$('#ans').textContent='Soubor se nepodařilo načíst.';$('#live').textContent='';$('#who').innerHTML=head()+`Soubor <b>${esc(own)}</b> se nenačetl.`;$('#demo').classList.remove('hide');$('#work').classList.add('hide');$('#t tbody').innerHTML='';btn();$('#err').innerHTML=`<div class="bad"><span class="sr">Soubor se nepodařilo načíst. </span>${esc(why)}</div>`;return false}
-const where=a=>a.length===1?`Na řádku ${a[0]}`:`Na řádcích ${a.length>5?a.slice(0,5).join(', ')+` a${N}dalších (celkem ${num(a.length)})`:a.slice(0,-1).join(', ')+` a${N}`+a.at(-1)}`;
+const where=a=>a.length===1&&!a[0].includes('–')?`Na řádku ${a[0]}`:`Na řádcích ${a.length===1?a[0]:a.length>5?a.slice(0,5).join(', ')+` a${N}dalších (celkem ${num(a.length)})`:a.slice(0,-1).join(', ')+` a${N}`+a.at(-1)}`;
 /* Datum: 2026-12-14T10:00:03 i české 14. 12. 2026 10:00. Co se nedá přečíst, se nepřeskočí, ale ohlásí. Počítá se s přesným okamžikem (t), ukazuje se místní čas (s). */
 const two=n=>String(n).padStart(2,'0'),day=(Y,M,D,h=0,m=0,s=0,f=0)=>{const x=new Date(+Y,M-1,+D,+h,+m,+s,+f),c=new Date(Date.UTC(+Y,M-1,+D));return c.getUTCMonth()===M-1&&c.getUTCDate()===+D&&h<24&&m<60&&s<60?x:null};
 const when=v=>{v=String(v||'').trim();const c=/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(v),i=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(v);let d=c?day(c[3],c[2],c[1],c[4],c[5],c[6]):i?day(i[1],i[2],i[3],i[4],i[5],i[6],((i[7]||'')+'000').slice(0,3)):null;
 if(d&&i&&i[8])d=new Date(`${i[1]}-${i[2]}-${i[3]}T${i[4]}:${i[5]}:${i[6]||'00'}.${((i[7]||'')+'000').slice(0,3)}${i[8].replace(/^(...)(\d\d)$/,'$1:$2')}`);
 return d&&!isNaN(d)?{t:+d,s:`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`}:null};
-function load(t,at,name=''){const p=parseCSV(t),need=['cislo','cas','naskladneno','jmeno','email','telefon','adresa','kod','kusu','zaplaceno'],miss=need.filter(k=>!p.head.includes(k));if(miss.length)return fail(name,`${miss.length>1?'Chybějí sloupce':'Chybí sloupec'}: ${miss.join(', ')}. Vyberte prosím opravený soubor.`);
-const none=[],bad=[],dates=[],ids=new Set;for(const r of p.rows){const c=when(r.cas),n=when(r.naskladneno);if(c&&n){r.cas=c.s;r.t=c.t;r.od=n.t}else dates.push(r.radek);r.kusu=pieces(r.kusu);r.zaplaceno=r.zaplaceno.toLowerCase();if(!r.cislo)none.push(r.radek);else ids.add(r.cislo);if(!r.kusu||!['ano','ne'].includes(r.zaplaceno))bad.push(r.radek)}
+function load(t,at,name=''){const p=parseCSV(t);if(p.open)return fail(name,`Na řádku ${p.open} začíná uvozovka, která není správně ukončená. Objednávky za${N}ní by chyběly. Vyberte prosím opravený soubor.`);
+if(p.inner)return fail(name,`Na řádku ${p.inner} je uvozovka v${N}hodnotě, která uvozovkou nezačíná. Správný zápis je například "LP 12""". Vyberte prosím opravený soubor.`);
+if(p.eaten)return fail(name,`Hodnota v${N}uvozovkách, která začíná na řádku ${p.eaten}, pokračuje přes další řádek souboru. Nejspíš jí chybí koncová uvozovka a${N}další objednávky by chyběly. Vyberte prosím opravený soubor.`);
+const need=['cislo','cas','naskladneno','jmeno','email','telefon','adresa','kod','kusu','zaplaceno'],miss=need.filter(k=>!p.head.includes(k));if(miss.length)return fail(name,`${miss.length>1?'Chybějí sloupce':'Chybí sloupec'}: ${miss.join(', ')}. Vyberte prosím opravený soubor.`);
+const twice=need.filter(k=>p.head.filter(x=>x===k).length>1);if(twice.length)return fail(name,`${twice.length>1?`Sloupce ${twice.join(', ')} jsou`:`Sloupec ${twice[0]} je`} v${N}souboru dvakrát. Vyberte prosím opravený soubor.`);
+if(p.off.length)return fail(name,`${where(p.off)} neodpovídá počet hodnot počtu sloupců v${N}hlavičce. Vyberte prosím opravený soubor.`);
+/* Export má pro každý produkt vlastní řádek a číslo objednávky se na nich opakuje. Řádky s kódem SHIPPING nebo BILLING (i s číslem) nejsou zboží; údaje objednávky na nich se ale kontrolují stejně. */
+const again=p.rows.filter(r=>r.cislo==='cislo'&&r.kod==='kod').map(r=>r.radek);
+if(again.length)return fail(name,`${where(again)} je znovu hlavička. Soubor je nejspíš spojený z${N}více exportů. Vyberte prosím jeden původní export.`);
+const none=[],bad=[],dates=[],codes=[],same=[],O=new Map;let diff=null;
+for(const r of p.rows){if(!r.cislo){none.push(r.radek);continue}
+const side=/^(SHIPPING|BILLING)\d*$/i.test(r.kod),c=when(r.cas),n=when(r.naskladneno),q=pieces(r.kusu),paid=r.zaplaceno.toLowerCase();if(!c||!n&&!side)dates.push(r.radek);if(!r.kod)codes.push(r.radek);if(!q&&!side||!['ano','ne'].includes(paid))bad.push(r.radek);
+let o=O.get(r.cislo);if(!o)O.set(r.cislo,o={cislo:r.cislo,cas:c&&c.s,t:c&&c.t,jmeno:r.jmeno,email:r.email,telefon:r.telefon,adresa:r.adresa,zaplaceno:paid,kusu:0,zbozi:[],kody:new Map,sluzby:[],radek:r.radek});
+else{const d=[['cas',o.t,c&&c.t],['jmeno',o.jmeno,r.jmeno],['email',o.email,r.email],['telefon',o.telefon,r.telefon],['adresa',o.adresa,r.adresa],['zaplaceno',o.zaplaceno,paid]].filter(x=>x[1]!==x[2]).map(x=>x[0]);if(d.length&&!diff)diff=[r.cislo,o.radek,r.radek,d]}
+if(side){o.sluzby.push(r.radek);continue}
+if(o.kody.has(r.kod))same.push([r.cislo,r.kod,o.kody.get(r.kod),r.radek]);else o.kody.set(r.kod,r.radek);
+o.zbozi.push({kod:r.kod,kusu:q,od:n&&n.t});o.kusu+=q}
 if(none.length)return fail(name,`${where(none)} chybí číslo objednávky. Vyberte prosím opravený soubor.`);
 if(dates.length)return fail(name,`${where(dates)} chybí datum nebo se nedá přečíst (sloupce cas a${N}naskladneno). Použijte například 14.${N}12.${N}2026 10:00.`);
+if(codes.length)return fail(name,`${where(codes)} chybí kód zboží (sloupec kod). Vyberte prosím opravený soubor.`);
 if(bad.length)return fail(name,`${where(bad)} je neplatný počet kusů nebo údaj o zaplacení. Zadejte kladné celé číslo a hodnotu „ano“ nebo „ne“.`);
-if(ids.size<p.rows.length)return fail(name,'Tento soubor obsahuje více řádků se stejným číslem objednávky. Ukázka zatím podporuje pouze jeden řádek na objednávku.');
-$('#err').innerHTML='';$('#work').classList.remove('hide');rows=p.rows;now=at||new Date;yes.clear();own=name;
-$('#who').innerHTML=head()+(own?`Teď ukazuje vaše objednávky ze${N}souboru <b>${esc(own)}</b>.`:`Objednávky a${N}jména jsou vymyšlené.`);$('#demo').classList.toggle('hide',!own);run();return true}
+if(same.length===1)return fail(name,`Objednávka ${same[0][0]} má produkt ${same[0][1]} dvakrát, na řádcích ${same[0][2]} a${N}${same[0][3]}. Kusy by se počítaly dvakrát. Nechte prosím každý produkt v${N}objednávce jen na jednom řádku.`);
+if(same.length)return fail(name,`Ve stejných objednávkách se opakují stejné produkty, celkem na ${num(same.length)}${N}řádcích. Poprvé: objednávka ${same[0][0]}, produkt ${same[0][1]}, řádky ${same[0][2]} a${N}${same[0][3]}. Soubor je nejspíš spojený z${N}více exportů. Vyberte prosím jeden původní export.`);
+if(diff)return fail(name,`Objednávka ${diff[0]} má na řádcích ${diff[1]} a${N}${diff[2]} různé údaje (${diff[3].join(', ')}). Na všech řádcích jedné objednávky musí být stejné. Vyberte prosím opravený soubor.`);
+const all=[...O.values()],bare=all.find(o=>!o.zbozi.length);
+if(bare){const l=bare.sluzby.join(', ');return fail(name,`Objednávka ${bare.cislo} nemá žádné zboží, jen ${bare.sluzby.length>1?'řádky':'řádek'} SHIPPING nebo BILLING (${/\D/.test(l)?'řádky':'řádek'} ${l}). Vyberte prosím opravený soubor.`)}
+$('#err').innerHTML='';$('#work').classList.remove('hide');rows=all;now=at||new Date;yes.clear();own=name;
+$('#who').innerHTML=head()+(own?`Teď ukazuje vaše objednávky ze${N}souboru <b>${esc(own)}</b>.${all.some(o=>o.sluzby.length)?` Řádky SHIPPING a${N}BILLING se mezi kusy nepočítají.`:''}`:`Objednávky a${N}jména jsou vymyšlené.`);$('#demo').classList.toggle('hide',!own);run();return true}
 const demo=()=>load(sample(),new Date('2026-12-16T12:00:00'));
 $('#demo').onclick=()=>{demo();scrollTo(0,0);$('#f').focus({preventScroll:true})};
 $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;let t;try{t=await readFile(f)}catch{}if(t==null)fail(f.name,'Zkuste ho prosím vybrat znovu.');else load(t,null,f.name);e.target.value='';scrollTo(0,0)};
 $('#all').onclick=()=>{sus.forEach(r=>yes.add(r.cislo));run()};
-const conf=()=>sus.filter(r=>yes.has(r.cislo));$('#d1').onclick=()=>save('objednavky-k-provereni.csv',toCSV(['cislo','jmeno','email','kod','kusu','duvody'],conf().map(r=>[r.cislo,r.jmeno,r.email,r.kod,r.kusu,r.w.join(' + ')])));$('#d2').onclick=()=>{const M=new Map;conf().forEach(r=>M.set(r.kod,(M.get(r.kod)||0)+r.kusu));save('kusy-k-uvolneni.csv',toCSV(['kod','kusu'],[...M]))};
+const conf=()=>sus.filter(r=>yes.has(r.cislo));$('#d1').onclick=()=>save('objednavky-k-provereni.csv',toCSV(['cislo','jmeno','email','kod','kusu','duvody'],conf().flatMap(r=>r.zbozi.map(z=>[r.cislo,r.jmeno,r.email,z.kod,z.kusu,r.w.join(' + ')]))));$('#d2').onclick=()=>{const M=new Map;conf().forEach(r=>r.zbozi.forEach(z=>M.set(z.kod,(M.get(z.kod)||0)+z.kusu)));save('kusy-k-uvolneni.csv',toCSV(['kod','kusu'],[...M]))};
 
 /* Nastavení: číslo se dá napsat, nebo měnit tlačítky. Mimo rozsah se srovná na nejbližší povolené. */
 const fit=e=>{const a=+e.min,b=+e.max,s=+e.step||1,v=e.value===''?+e.defaultValue:+e.value;e.value=Math.min(b,Math.max(a,a+Math.round((v-a)/s)*s))};
