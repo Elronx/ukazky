@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Souhlas jen u digitálních produktů</title><style>:root{--bg:#f4f5fa;--card:#fff;--fg:#1b1e33;--mut:#5b6078;--line:#dfe2ee;--acc:#3b3fa8;--strip:#22254f}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.strip{background:var(--strip,#1c2430);color:#f2f4f7;font-size:14.5px;padding:10px 16px;text-align:center}
+main{max-width:920px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:clamp(25px,5.4vw,38px);line-height:1.15;margin:.3em 0 .35em;letter-spacing:-.01em;text-wrap:balance}h2{font-size:21px;margin:1.7em 0 .5em;line-height:1.25}h3{font-size:17px;margin:0 0 .3em}
+p{margin:.5em 0}.mut{color:var(--mut)}.small{font-size:14.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:9px 16px;border-radius:9px;border:1px solid var(--acc);background:var(--acc);color:var(--accfg,#fff);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.sec{background:transparent;color:var(--accd,var(--acc))}button[disabled]{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--foc,#f0a43a);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px;margin:.2em 0}input,select,textarea{font:inherit;width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--inl,#9aa3af);border-radius:9px;background:#fff;color:#16181d}input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}input[type=range]{padding:0;accent-color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;min-height:44px;padding:9px 0}
+.grid>.card{margin:0}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--card)}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);white-space:nowrap}tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:2px 9px;border-radius:8px;font-size:13.5px;font-weight:600}.bad{background:#fbe3df;color:#8c1d10}.warn{background:#fdeecb;color:#6f4700}.ok{background:#dcf2e2;color:#14532d}
+.big{font-size:31px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.msg{border-radius:10px;padding:12px 14px;margin:10px 0;font-weight:600}
+.hide{display:none!important}
+@media print{.strip,.noprint{display:none!important}body{background:#fff}}
+.tw>table{min-width:600px}#c.tight{min-width:0}
+
+.seg{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.seg button{background:#fff;color:var(--fg);border-color:#aeb3cc}.seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}.need{border:2px solid var(--acc);background:#f1f1ff}.need.err{border-color:#b3261e;background:#fdf0ee}</style></head><body>
+<div class="strip">Ukázka připravená k vaší poptávce na Shoptetu z 10. 12. 2026. Není to váš obchod, produkty jsou vymyšlené.</div>
+<main><h1>Souhlas se objeví, jen když je v košíku digitální produkt</h1><p>Vyberte košík a zkuste objednat. Políčko je povinné, nezaškrtnuté a u čistě fyzické objednávky se vůbec neukáže.</p>
+<div class="seg" role="group" aria-label="Košík"><button data-c="d">Jen digitální</button><button data-c="m">Digitální + fyzické</button><button data-c="f">Jen fyzické</button></div>
+<div class="card"><h2 style="margin-top:0">Poslední krok objednávky</h2><div id="items"></div><div class="row" style="justify-content:space-between;font-weight:700;border-top:1px solid var(--line);padding-top:10px"><span>Celkem</span><span id="sum"></span></div>
+<div id="need" class="card need hide"><label class="chk" for="ok"><input type="checkbox" id="ok" aria-describedby="msg"><span id="txt">Výslovně souhlasím s dodáním digitálního obsahu před uplynutím lhůty pro odstoupení od smlouvy a beru na vědomí, že tím u tohoto digitálního obsahu ztrácím právo odstoupit od smlouvy.</span></label></div>
+<div id="msg" role="alert"></div><button id="go" style="width:100%">Objednat s povinností platby</button></div>
+<div id="rec" class="card hide" aria-live="polite"></div>
+<h2>Jak by to fungovalo ve vašem obchodě</h2><ul><li>Digitální produkt se pozná podle kódu, který si určíte, například podle koncovky <b>/PDF</b>.</li><li>Úprava je krátký kód vložený v administraci. Vzhled obchodu se nemění.</li><li>Čas a znění souhlasu se zapíší do poznámky u objednávky, takže je máte po ruce.</li></ul>
+<p class="mut">Poctivě: tato ukázka běží mimo Shoptet. Ve vašem obchodě se musí ověřit poslední krok objednávky a zápis do poznámky, než se úprava zapne zákazníkům. Přesné znění souhlasu patří vašemu právníkovi.</p></main>
+<script>const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const h=t.split(/\r?\n/)[0],d=[';','\t',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0];const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';if(r.some(x=>x!==''))R.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x!==''))R.push(r);const H=(R.shift()||[]).map(x=>x.trim());return{head:H,rows:R.map(x=>Object.fromEntries(H.map((k,i)=>[k,(x[i]??'').trim()])))}}
+const safe=v=>/^[=+\-@\t]/.test(v)&&!/^-?[\d.,\s]+$/.test(v)?"'"+v:v;
+function toCSV(head,rows,d=';'){const q=v=>{v=safe(String(v??''));return /["\n\r]|[;,\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '\uFEFF'+[head,...rows].map(r=>r.map(q).join(d)).join('\r\n')}
+function save(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+
+const P={d:[['Pracovní listy, soubor PDF','LISTY/PDF',149]],m:[['Pracovní listy, soubor PDF','LISTY/PDF',149],['Pracovní listy, vytištěné','LISTY/TISK',289]],f:[['Pracovní listy, vytištěné','LISTY/TISK',289]]};let cur='d',no=2026001;
+const kc=n=>n.toLocaleString('cs-CZ')+' Kč',digital=i=>/\/PDF$/i.test(i[1]);
+function show(){$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cur));$('#items').innerHTML=P[cur].map(i=>`<div class="row" style="justify-content:space-between;padding:8px 0"><span>${i[0]}<br><span class="small mut">${i[1]}</span></span><span>${kc(i[2])}</span></div>`).join('');$('#sum').textContent=kc(P[cur].reduce((s,i)=>s+i[2],0));$('#ok').checked=false;$('#need').classList.toggle('hide',!P[cur].some(digital));$('#need').classList.remove('err');$('#msg').innerHTML='';$('#rec').classList.add('hide')}
+$$('.seg button').forEach(b=>b.onclick=()=>{cur=b.dataset.c;show()});$('#ok').onchange=()=>{$('#msg').innerHTML='';$('#need').classList.remove('err')};
+$('#go').onclick=()=>{const d=P[cur].filter(digital);if(d.length&&!$('#ok').checked){$('#need').classList.add('err');$('#msg').innerHTML='<div class="msg bad">Objednávku zatím nejde odeslat. Potvrďte prosím souhlas s dodáním digitálního obsahu.</div>';$('#ok').focus();return}$('#msg').innerHTML='';const r=$('#rec');r.classList.remove('hide');r.innerHTML=`<h3>Objednávka ${no++} odeslána (jen v ukázce)</h3>`+(d.length?`<p><b>Zapsáno k objednávce:</b><br>Souhlas udělen ${new Date().toLocaleString('cs-CZ')} pro: ${d.map(i=>i[1]).join(', ')}.<br><span class="mut">Znění: „${esc($('#txt').textContent)}“</span></p>`:'<p>Jen fyzické zboží, žádný souhlas nebyl potřeba a nic se nezapisuje.</p>');r.scrollIntoView({block:'nearest'})};show();
+</script></body></html>
